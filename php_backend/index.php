@@ -698,6 +698,207 @@ try {
         jsonResponse(['success' => true, 'message' => 'GİB Test Portalı bağlantısı başarılı.']);
     }
 
+    // 14. RESELLER (BAYİ) ROTALARI
+    if ($path === '/api/reseller/dashboard' && $method === 'GET') {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+        $stats = Database::get(
+            "SELECT
+                (SELECT COUNT(*) FROM tenants WHERE reseller_id = ? OR reseller_id = REPLACE(?, 'usr-', '')) AS total_customers,
+                (SELECT COUNT(*) FROM tenants WHERE (reseller_id = ? OR reseller_id = REPLACE(?, 'usr-', '')) AND is_active = 1) AS active_customers,
+                (SELECT COUNT(*) FROM invoices i JOIN tenants t ON i.tenant_id = t.id WHERE t.reseller_id = ? OR t.reseller_id = REPLACE(?, 'usr-', '')) AS total_invoices,
+                (SELECT COALESCE(SUM(i.grand_total), 0) FROM invoices i JOIN tenants t ON i.tenant_id = t.id WHERE (t.reseller_id = ? OR t.reseller_id = REPLACE(?, 'usr-', '')) AND i.status = 'BASARILI') AS total_sales",
+            [$resellerId, $resellerId, $resellerId, $resellerId, $resellerId, $resellerId, $resellerId, $resellerId]
+        );
+        $recentInvoices = Database::query(
+            "SELECT i.id, i.invoice_number, i.receiver_title, i.grand_total, i.status, i.invoice_date, t.name AS tenant_name
+             FROM invoices i
+             JOIN tenants t ON i.tenant_id = t.id
+             WHERE t.reseller_id = ? OR t.reseller_id = REPLACE(?, 'usr-', '')
+             ORDER BY i.created_at DESC LIMIT 10",
+            [$resellerId, $resellerId]
+        );
+        jsonResponse(['success' => true, 'stats' => $stats, 'recentInvoices' => $recentInvoices]);
+    }
+
+    if ($path === '/api/reseller/customers' && $method === 'GET') {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+        $customers = Database::query(
+            "SELECT t.*,
+                (SELECT email FROM users u WHERE u.tenant_id = t.id AND u.role = 'BUSINESS_USER' LIMIT 1) AS user_email,
+                (SELECT name FROM users u WHERE u.tenant_id = t.id AND u.role = 'BUSINESS_USER' LIMIT 1) AS user_name,
+                (SELECT COUNT(*) FROM invoices i WHERE i.tenant_id = t.id) AS invoice_count,
+                (SELECT COALESCE(SUM(i.grand_total), 0) FROM invoices i WHERE i.tenant_id = t.id AND i.status = 'BASARILI') AS total_sales
+             FROM tenants t
+             WHERE t.reseller_id = ? OR t.reseller_id = REPLACE(?, 'usr-', '')
+             ORDER BY t.created_at DESC",
+            [$resellerId, $resellerId]
+        );
+        jsonResponse(['success' => true, 'customers' => $customers]);
+    }
+
+    if ($path === '/api/reseller/customers' && $method === 'POST') {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+
+        $companyName = trim($body['companyName'] ?? $body['company_name'] ?? '');
+        $taxNumber   = trim($body['taxNumber'] ?? $body['tax_number'] ?? '');
+        $taxOffice   = trim($body['taxOffice'] ?? $body['tax_office'] ?? '');
+        $city        = trim($body['city'] ?? '');
+        $district    = trim($body['district'] ?? '');
+        $address     = trim($body['address'] ?? '');
+        $phone       = trim($body['phone'] ?? '');
+        $email       = trim($body['email'] ?? '');
+        $iban        = trim($body['iban'] ?? '');
+        $userName    = trim($body['userName'] ?? $body['user_name'] ?? '');
+        $userEmail   = strtolower(trim($body['userEmail'] ?? $body['user_email'] ?? ''));
+        $userPass    = $body['userPassword'] ?? $body['user_password'] ?? '';
+
+        if (!$companyName || !$taxNumber || !$userEmail || !$userPass) {
+            jsonResponse([
+                'success' => false,
+                'error'   => 'Firma unvanı, VKN/TCKN, kullanıcı e-postası ve şifresi zorunludur.'
+            ], 400);
+        }
+
+        $existingUser = Database::get('SELECT id FROM users WHERE email = ?', [$userEmail]);
+        if ($existingUser) {
+            jsonResponse(['success' => false, 'error' => 'Bu kullanıcı e-posta adresi sistemde zaten kayıtlı.'], 400);
+        }
+
+        $tenantId = Security::generateUUID();
+        $userId   = Security::generateUUID();
+        $gibId    = Security::generateUUID();
+        $passHash = Security::hashPassword($userPass);
+
+        $pdo = Database::getConnection();
+        $pdo->beginTransaction();
+        try {
+            Database::run(
+                "INSERT INTO tenants (id, reseller_id, name, tax_number, tax_office, address, city, district, phone, email, iban, invoice_prefix, current_year, last_invoice_seq, is_active)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PRF', 2026, 0, 1)",
+                [
+                    $tenantId,
+                    $resellerId,
+                    $companyName,
+                    $taxNumber,
+                    $taxOffice ?: null,
+                    $address ?: null,
+                    $city ?: null,
+                    $district ?: null,
+                    $phone ?: null,
+                    $email ?: $userEmail,
+                    $iban ?: null
+                ]
+            );
+
+            Database::run(
+                "INSERT INTO users (id, tenant_id, role, email, password_hash, name, phone, is_active)
+                 VALUES (?, ?, 'BUSINESS_USER', ?, ?, ?, ?, 1)",
+                [
+                    $userId,
+                    $tenantId,
+                    $userEmail,
+                    $passHash,
+                    $userName ?: $companyName,
+                    $phone ?: null
+                ]
+            );
+
+            Database::run(
+                "INSERT INTO gib_settings (id, tenant_id, is_test_mode, auto_preview_pdf, last_test_status)
+                 VALUES (?, ?, 1, 1, 'NOT_TESTED')",
+                [$gibId, $tenantId]
+            );
+
+            $defaultCards = [
+                ['%20 KDV Nakliye Geliri', 'Sefer', 20, 5000, 1],
+                ['%10 KDV Nakliye Geliri', 'Sefer', 10, 4000, 2],
+                ['Şehir İçi Nakliye', 'Sefer', 20, 3500, 3],
+                ['Şehirler Arası Nakliye', 'Sefer', 20, 12000, 4],
+                ['Evden Eve Taşıma', 'Adet', 20, 8500, 5],
+                ['Yükleme & Boşaltma', 'Saat', 20, 1500, 6],
+                ['Depolama Hizmeti', 'Gün', 20, 750, 7],
+                ['Diğer Taşımacılık Hizmeti', 'Adet', 20, 2000, 8],
+            ];
+            foreach ($defaultCards as $card) {
+                Database::run(
+                    "INSERT INTO products (id, tenant_id, name, unit, vat_rate, default_price, is_quick_card, quick_card_order, is_active)
+                     VALUES (?, ?, ?, ?, ?, ?, 1, ?, 1)",
+                    [Security::generateUUID(), $tenantId, $card[0], $card[1], $card[2], $card[3], $card[4]]
+                );
+            }
+
+            $pdo->commit();
+        } catch (Exception $ex) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $ex;
+        }
+
+        jsonResponse([
+            'success'  => true,
+            'message'  => 'Müşteri işletme başarıyla sisteme eklendi ve varsayılan hızlı kartları oluşturuldu.',
+            'tenantId' => $tenantId,
+            'userId'   => $userId
+        ]);
+    }
+
+    if (preg_match('#^/api/reseller/customers/([a-zA-Z0-9-]+)/status$#', $path, $m) && ($method === 'PATCH' || $method === 'POST')) {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+        $tenantId = $m[1];
+
+        if ($u['role'] === 'ADMIN') {
+            $tenant = Database::get('SELECT id, is_active, name FROM tenants WHERE id = ?', [$tenantId]);
+        } else {
+            $tenant = Database::get(
+                "SELECT id, is_active, name FROM tenants WHERE id = ? AND (reseller_id = ? OR reseller_id = REPLACE(?, 'usr-', ''))",
+                [$tenantId, $resellerId, $resellerId]
+            );
+        }
+
+        if (!$tenant) {
+            jsonResponse(['success' => false, 'error' => 'Müşteri bulunamadı veya bu müşteriye erişim yetkiniz yok.'], 404);
+        }
+
+        $newStatus = (int)$tenant['is_active'] ? 0 : 1;
+        Database::run('UPDATE tenants SET is_active = ? WHERE id = ?', [$newStatus, $tenantId]);
+        jsonResponse([
+            'success'  => true,
+            'message'  => 'Müşteri durumu ' . ($newStatus ? 'aktif' : 'pasif') . ' yapıldı.',
+            'isActive' => $newStatus
+        ]);
+    }
+
+    if (preg_match('#^/api/reseller/customers/([a-zA-Z0-9-]+)/invoices$#', $path, $m) && $method === 'GET') {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+        $tenantId = $m[1];
+
+        if ($u['role'] === 'ADMIN') {
+            $tenant = Database::get('SELECT id, name FROM tenants WHERE id = ?', [$tenantId]);
+        } else {
+            $tenant = Database::get(
+                "SELECT id, name FROM tenants WHERE id = ? AND (reseller_id = ? OR reseller_id = REPLACE(?, 'usr-', ''))",
+                [$tenantId, $resellerId, $resellerId]
+            );
+        }
+
+        if (!$tenant) {
+            jsonResponse(['success' => false, 'error' => 'Müşteri bulunamadı veya yetkiniz yok.'], 404);
+        }
+
+        $invoices = Database::query(
+            "SELECT id, invoice_number, invoice_date, receiver_title, grand_total, status, created_at
+             FROM invoices WHERE tenant_id = ? ORDER BY created_at DESC",
+            [$tenantId]
+        );
+        jsonResponse(['success' => true, 'tenant' => $tenant, 'invoices' => $invoices]);
+    }
+
     // Bilinmeyen Rota
     jsonResponse(['success' => false, 'error' => "Rota bulunamadı: {$method} {$path}"], 404);
 
