@@ -85,12 +85,12 @@ const SettingsView = {
 
               <div class="form-group">
                 <label class="form-label">Banka IBAN Numarası</label>
-                <input type="text" id="company-iban-input" name="iban" class="form-input" value="${c.iban || localStorage.getItem('pf_company_iban') || ''}" placeholder="TR00 0000 0000 0000 0000 0000 00">
+                <input type="text" id="company-iban-input" name="iban" class="form-input" value="${c.iban || ''}" placeholder="TR00 0000 0000 0000 0000 0000 00">
               </div>
 
               <div class="form-group" style="margin-top: -4px; margin-bottom: 20px;">
                 <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none;">
-                  <input type="checkbox" id="check-include-iban" name="includeIbanInNotes" value="1" ${(c.includeIbanInNotes || localStorage.getItem('pf_include_iban_in_notes') === '1') ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
+                  <input type="checkbox" id="check-include-iban" name="includeIbanInNotes" value="1" ${c.includeIbanInNotes ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;">
                   <span style="font-size: 13px; font-weight: 700; color: #f8fafc;">IBAN fatura açıklamasına eklensin</span>
                 </label>
                 <div style="font-size: 11px; color: #94a3b8; margin-left: 28px; margin-top: 3px;">
@@ -174,16 +174,33 @@ const SettingsView = {
     // 1. Company settings save
     const formComp = document.getElementById('form-company-settings');
     if (formComp) {
-      // Checkbox tıklandığında anında kaydet
+      // Checkbox tıklandığında State.tenant güncelle ve veritabanına kaydet
       const checkIban = document.getElementById('check-include-iban');
-      checkIban?.addEventListener('change', () => {
+      checkIban?.addEventListener('change', async () => {
         const isChecked = checkIban.checked;
         const ibanVal = (document.getElementById('company-iban-input')?.value || '').trim();
-        localStorage.setItem('pf_include_iban_in_notes', isChecked ? '1' : '0');
-        if (ibanVal) localStorage.setItem('pf_company_iban', ibanVal);
         if (State.tenant) {
           State.tenant.includeIbanInNotes = isChecked;
-          if (ibanVal) State.tenant.iban = ibanVal;
+          State.tenant.iban = ibanVal;
+        }
+        const fd = new FormData(formComp);
+        if (fd.get('name') && fd.get('taxNumber')) {
+          try {
+            await API.updateCompanySettings({
+              name: fd.get('name'),
+              taxNumber: fd.get('taxNumber'),
+              taxOffice: fd.get('taxOffice'),
+              phone: fd.get('phone'),
+              email: fd.get('email'),
+              city: fd.get('city'),
+              district: fd.get('district'),
+              address: fd.get('address'),
+              iban: ibanVal,
+              includeIbanInNotes: isChecked
+            });
+          } catch (err) {
+            console.error('IBAN ayarı kaydedilemedi:', err);
+          }
         }
         Toast.info(isChecked ? 'IBAN fatura açıklamasına otomatik eklenecektir.' : 'IBAN otomatik ekleme kapatıldı.');
       });
@@ -194,8 +211,6 @@ const SettingsView = {
         const isChecked = fd.get('includeIbanInNotes') === '1';
         const ibanVal = (fd.get('iban') || '').trim();
 
-        localStorage.setItem('pf_include_iban_in_notes', isChecked ? '1' : '0');
-        if (ibanVal) localStorage.setItem('pf_company_iban', ibanVal);
         if (State.tenant) {
           State.tenant.iban = ibanVal;
           State.tenant.includeIbanInNotes = isChecked;
