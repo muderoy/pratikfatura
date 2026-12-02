@@ -133,7 +133,8 @@ try {
                 'phone'     => $tenant['phone'],
                 'email'     => $tenant['email'],
                 'iban'      => $tenant['iban'],
-                'invoicePrefix' => $tenant['invoice_prefix']
+                'invoicePrefix' => $tenant['invoice_prefix'],
+                'includeIbanInNotes' => !empty($tenant['include_iban_in_notes'])
             ] : null
         ]);
     }
@@ -145,6 +146,9 @@ try {
         $tenant = null;
         if ($user['tenant_id']) {
             $tenant = Database::get('SELECT * FROM tenants WHERE id = ?', [$user['tenant_id']]);
+            if ($tenant) {
+                $tenant['includeIbanInNotes'] = !empty($tenant['include_iban_in_notes']);
+            }
         }
         jsonResponse(['success' => true, 'user' => $user, 'tenant' => $tenant]);
     }
