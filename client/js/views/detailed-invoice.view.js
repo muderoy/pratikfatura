@@ -7,11 +7,12 @@ const DetailedInvoiceView = {
   selectedCustomer: null,
 
   isIbanAutoAddEnabled() {
-    return (State.tenant && State.tenant.includeIbanInNotes) || (localStorage.getItem('pf_include_iban_in_notes') === '1');
+    if (!State.tenant) return false;
+    return Boolean(State.tenant.includeIbanInNotes) || parseInt(State.tenant.include_iban_in_notes) === 1;
   },
 
   getCompanyIban() {
-    return (State.tenant && State.tenant.iban) || localStorage.getItem('pf_company_iban') || '';
+    return (State.tenant && State.tenant.iban) ? String(State.tenant.iban).trim() : '';
   },
 
   getInitialNotes() {
