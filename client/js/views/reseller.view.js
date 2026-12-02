@@ -13,17 +13,20 @@ const ResellerView = {
       const custRes = await API.getResellerCustomers();
       this.customers = custRes.customers || [];
     } catch (e) {
-      console.error(e);
+      console.error('Reseller veri yükleme hatası:', e);
+      if (typeof Toast !== 'undefined' && Toast.error) {
+        Toast.error(e.message || 'Bayi verileri yüklenirken hata oluştu.');
+      }
     }
 
     const s = this.stats || {};
 
     return `
       <div class="content-area">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #0f172a;">🤝 Bayi Yönetim Portalı</h1>
-            <p style="font-size: 13px; color: #64748b;">Müşteri işletmelerinizi tanımlayın, fatura kullanım istatistiklerini izleyin.</p>
+            <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">🤝 Bayi Yönetim Portalı</h1>
+            <p style="font-size: 13px; color: #94a3b8;">Müşteri işletmelerinizi tanımlayın, fatura kullanım istatistiklerini izleyin.</p>
           </div>
           <button type="button" id="btn-reseller-add-customer" class="btn btn-primary">
             ➕ Yeni Müşteri İşletme Tanımla
@@ -33,17 +36,17 @@ const ResellerView = {
         <!-- 3 Özet Metrik -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
           <div class="card" style="padding: 20px;">
-            <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase;">Bağlı Müşteri Sayısı</div>
-            <div style="font-size: 28px; font-weight: 900; color: #1e3a8a; margin-top: 4px;">${s.total_customers || 0} İşletme</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Bağlı Müşteri Sayısı</div>
+            <div style="font-size: 28px; font-weight: 900; color: #60a5fa; margin-top: 4px;">${s.total_customers || 0} İşletme</div>
             <div style="font-size: 11px; color: #10b981;">${s.active_customers || 0} Aktif Müşteri</div>
           </div>
           <div class="card" style="padding: 20px;">
-            <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase;">Müşterilerinizin Toplam Faturası</div>
-            <div style="font-size: 28px; font-weight: 900; color: #b45309; margin-top: 4px;">${s.total_invoices || 0} Adet</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Müşterilerinizin Toplam Faturası</div>
+            <div style="font-size: 28px; font-weight: 900; color: #f59e0b; margin-top: 4px;">${s.total_invoices || 0} Adet</div>
           </div>
           <div class="card" style="padding: 20px;">
-            <div style="font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase;">Müşterilerinizin Satış Hacmi</div>
-            <div style="font-size: 28px; font-weight: 900; color: #047857; margin-top: 4px;">${State.formatCurrency(s.total_sales || 0)}</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Müşterilerinizin Satış Hacmi</div>
+            <div style="font-size: 28px; font-weight: 900; color: #34d399; margin-top: 4px;">${State.formatCurrency(s.total_sales || 0)}</div>
           </div>
         </div>
 
@@ -67,29 +70,31 @@ const ResellerView = {
                 </tr>
               </thead>
               <tbody>
-                ${this.customers.map(c => `
+                ${this.customers.map(c => {
+                  const isActive = parseInt(c.is_active) === 1 || c.is_active === true;
+                  return `
                   <tr>
-                    <td><strong>${c.name}</strong></td>
-                    <td><code>${c.tax_number}</code></td>
-                    <td>${c.user_email || '-'}</td>
-                    <td>${c.city || '-'}</td>
-                    <td style="text-align: center;"><strong>${c.invoice_count}</strong></td>
-                    <td style="text-align: right; font-weight: 700; color: #0f172a;">${State.formatCurrency(c.total_sales)}</td>
+                    <td><strong style="color: #f8fafc;">${c.name}</strong></td>
+                    <td><code style="color: #60a5fa; background: #0b0f19; padding: 2px 6px; border-radius: 4px; border: 1px solid #1e293b;">${c.tax_number}</code></td>
+                    <td style="color: #cbd5e1;">${c.user_email || '-'}</td>
+                    <td style="color: #cbd5e1;">${c.city || '-'}</td>
+                    <td style="text-align: center; color: #f8fafc;"><strong>${c.invoice_count || 0}</strong></td>
+                    <td style="text-align: right; font-weight: 700; color: #38bdf8;">${State.formatCurrency(c.total_sales || 0)}</td>
                     <td style="text-align: center;">
-                      <span class="badge ${c.is_active ? 'badge-success' : 'badge-danger'}">
-                        ${c.is_active ? 'AKTİF' : 'PASİF'}
+                      <span class="badge ${isActive ? 'badge-success' : 'badge-danger'}">
+                        ${isActive ? 'AKTİF' : 'PASİF'}
                       </span>
                     </td>
-                    <td style="text-align: right;">
+                    <td style="text-align: right; white-space: nowrap;">
                       <button class="btn btn-outline btn-sm btn-reseller-invoices" data-id="${c.id}" data-name="${c.name}">
                         Faturaları İncele
                       </button>
                       <button class="btn btn-outline btn-sm btn-toggle-my-customer" data-id="${c.id}" style="margin-left: 4px;">
-                        ${c.is_active ? 'Durdur' : 'Aktifleştir'}
+                        ${isActive ? 'Durdur' : 'Aktifleştir'}
                       </button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="8" style="text-align: center; padding: 24px; color: #94a3b8;">Henüz kayıtlı müşteriniz bulunmuyor.</td></tr>'}
+                `; }).join('') || '<tr><td colspan="8" style="text-align: center; padding: 24px; color: #94a3b8;">Henüz kayıtlı müşteriniz bulunmuyor.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -102,6 +107,10 @@ const ResellerView = {
     document.getElementById('btn-reseller-add-customer')?.addEventListener('click', () => {
       this.showAddCustomerModal();
     });
+
+    if (window.location.hash === '#/reseller-new-customer') {
+      this.showAddCustomerModal();
+    }
 
     document.querySelectorAll('.btn-toggle-my-customer').forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -146,7 +155,7 @@ const ResellerView = {
               <input type="text" name="companyName" class="form-input" placeholder="Örn: Akdeniz Nakliyat Lojistik Ltd." required>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-row-2col">
               <div class="form-group">
                 <label class="form-label">VKN / TCKN *</label>
                 <input type="text" name="taxNumber" class="form-input" maxlength="11" placeholder="10 Haneli VKN veya 11 Haneli TCKN" required>
@@ -157,7 +166,7 @@ const ResellerView = {
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-row-2col">
               <div class="form-group">
                 <label class="form-label">İl</label>
                 <input type="text" name="city" class="form-input" placeholder="İl">
@@ -168,15 +177,15 @@ const ResellerView = {
               </div>
             </div>
 
-            <div style="padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 12px; margin-bottom: 12px;">
-              <div style="font-weight: 700; font-size: 13px; color: #1e3a8a; margin-bottom: 8px;">👤 İşletme Kullanıcı Giriş Bilgileri</div>
+            <div style="padding: 14px; background: #0b0f19; border: 1px solid #1e293b; border-radius: 10px; margin-top: 12px; margin-bottom: 12px;">
+              <div style="font-weight: 700; font-size: 13px; color: #60a5fa; margin-bottom: 10px;">👤 İşletme Kullanıcı Giriş Bilgileri</div>
               
               <div class="form-group">
                 <label class="form-label">Yetkili Adı Soyadı</label>
                 <input type="text" name="userName" class="form-input" placeholder="Yetkili Kişi">
               </div>
               
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="form-row-2col">
                 <div class="form-group">
                   <label class="form-label">Giriş E-Postası *</label>
                   <input type="email" name="userEmail" class="form-input" placeholder="yetkili@firma.com" required>
@@ -197,7 +206,13 @@ const ResellerView = {
     `;
 
     document.body.appendChild(backdrop);
-    backdrop.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', () => backdrop.remove()));
+    const closeModal = () => {
+      backdrop.remove();
+      if (window.location.hash === '#/reseller-new-customer') {
+        window.location.hash = '#/reseller-customers';
+      }
+    };
+    backdrop.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', closeModal));
 
     const form = backdrop.querySelector('#form-reseller-create-cust');
     form.addEventListener('submit', async (e) => {
@@ -216,7 +231,11 @@ const ResellerView = {
         });
         Toast.success('Müşteri işletme başarıyla kaydedildi.');
         backdrop.remove();
-        App.render();
+        if (window.location.hash === '#/reseller-new-customer') {
+          window.location.hash = '#/reseller-customers';
+        } else {
+          App.render();
+        }
       } catch (err) {
         Toast.error(err.message);
       }
