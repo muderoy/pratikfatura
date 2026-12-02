@@ -24,8 +24,18 @@ const State = {
   },
 
   setUser(user, tenant) {
+    const prevUserId = this.user ? this.user.id : null;
+    const nextUserId = user ? user.id : null;
     this.user = user;
     this.tenant = tenant;
+    // Farklı hesaplar arasında IBAN/taslak bilgisinin karışmasını önle
+    localStorage.removeItem('pf_company_iban');
+    localStorage.removeItem('pf_include_iban_in_notes');
+    if (prevUserId !== nextUserId) {
+      this.cartItems = [];
+      this.selectedCustomer = null;
+      this.invoiceDraftNotes = '';
+    }
     this.notify();
   },
 
