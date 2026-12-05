@@ -730,8 +730,16 @@ body {
   gap: 12px;
 }
 
+.detailed-bottom-grid {
+  display: grid;
+  grid-template-columns: 1fr 400px;
+  gap: 24px;
+  align-items: start;
+}
+
 @media (max-width: 900px) {
-  .settings-grid {
+  .settings-grid,
+  .detailed-bottom-grid {
     grid-template-columns: 1fr !important;
     gap: 20px;
   }
