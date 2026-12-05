@@ -18,6 +18,8 @@ const DashboardView = {
 
     const thisMonth = summary.thisMonth || { count: 0, total: 0, vatTotal: 0 };
     const invoices = summary.monthApprovedInvoices || [];
+    const monthNames = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+    const currentMonthName = monthNames[new Date().getMonth()];
 
     const invoiceRows = invoices.map(inv => `
       <tr>
@@ -58,7 +60,7 @@ const DashboardView = {
     return `
       <div class="content-area">
         <div style="margin-bottom: 24px;">
-          <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📊 Genel Bakış</h1>
+          <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📊 Genel Bakış (${currentMonthName})</h1>
         </div>
 
         <!-- 3 Özet Metrik Kartı (Bu Ay) -->
