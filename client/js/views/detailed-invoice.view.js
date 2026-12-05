@@ -91,14 +91,31 @@ const DetailedInvoiceView = {
 
     return `
       <div class="content-area">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
           <div>
             <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📝 Detaylı Fatura Kes</h1>
-            <p style="font-size: 13px; color: #94a3b8;">Kurumsal B2B işlemler, kalem bazlı iskonto ve çoklu KDV oranları.</p>
           </div>
-          <a href="#/pos" class="btn btn-outline btn-sm">
-            ⚡ Hızlı Fatura Ekranına Dön
-          </a>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+            <div class="form-group" style="margin-bottom: 0; min-width: 170px;">
+              <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Fatura Tipi</label>
+              <select id="detailed-invoice-type" class="form-select form-input-sm">
+                <option value="SATIS" selected>Satış</option>
+                <option value="IADE">İade</option>
+                <option value="ISTISNA">İstisna</option>
+                <option value="TEVKIFAT">Tevkifat</option>
+                <option value="OZEL_MATRAH">Özel Matrah</option>
+                <option value="IHRAC_KAYITLI">İhraç Kayıtlı</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0; min-width: 170px;">
+              <label class="form-label" style="font-size: 11px; margin-bottom: 4px;">Para Birimi</label>
+              <select id="detailed-currency" class="form-select form-input-sm">
+                <option value="TRY" selected>Türk Lirası (₺)</option>
+                <option value="USD">Amerikan Doları ($)</option>
+                <option value="EUR">Euro (€)</option>
+              </select>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -156,31 +173,13 @@ const DetailedInvoiceView = {
 
         <div class="detailed-bottom-grid">
           <div class="card">
-            <div class="card-title">3. Fatura Notu ve Ödeme</div>
-            <div class="form-group">
+            <div class="card-title">3. Fatura Açıklaması / Not</div>
+            <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label">Fatura Açıklaması</label>
-              <textarea id="detailed-notes" class="form-textarea" rows="3" placeholder="Fatura altı açıklaması, taşıma irsaliye numarası veya banka hesap detayları...">${this.getInitialNotes()}</textarea>
+              <textarea id="detailed-notes" class="form-textarea" rows="4" placeholder="Fatura altı açıklaması, taşıma irsaliye numarası veya banka hesap detayları...">${this.getInitialNotes()}</textarea>
               ${this.isIbanAutoAddEnabled() && this.getCompanyIban() ? `
-                <div style="font-size: 11px; color: #60a5fa; margin-top: 4px;">ℹ️ Ayarlardan IBAN otomatik ekleme aktif.</div>
+                <div style="font-size: 11px; color: #60a5fa; margin-top: 6px;">ℹ️ Ayarlardan IBAN otomatik ekleme aktif.</div>
               ` : ''}
-            </div>
-            <div class="form-row-2col">
-              <div class="form-group">
-                <label class="form-label">Ödeme Yöntemi</label>
-                <select id="detailed-payment-method" class="form-select">
-                  <option value="HAVALE_EFT">Banka Havale / EFT</option>
-                  <option value="KREDI_KARTI">Kredi Kartı</option>
-                  <option value="NAKIT">Nakit</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Para Birimi</label>
-                <select id="detailed-currency" class="form-select">
-                  <option value="TRY">Türk Lirası (₺)</option>
-                  <option value="USD">Amerikan Doları ($)</option>
-                  <option value="EUR">Euro (€)</option>
-                </select>
-              </div>
             </div>
           </div>
 
@@ -377,13 +376,13 @@ const DetailedInvoiceView = {
         notes = notes.trim() ? `${notes.trim()} - IBAN: ${iban}` : `IBAN: ${iban}`;
       }
     }
-    const paymentMethod = document.getElementById('detailed-payment-method')?.value || 'HAVALE_EFT';
+    const invoiceType = document.getElementById('detailed-invoice-type')?.value || 'SATIS';
     const currency = document.getElementById('detailed-currency')?.value || 'TRY';
 
     const payload = {
       customerId: this.selectedCustomer.id,
       invoiceMode: 'DETAILED',
-      paymentMethod,
+      invoiceType,
       currency,
       notes,
       items: this.items
