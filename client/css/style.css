@@ -739,9 +739,10 @@ body {
 
 @media (max-width: 900px) {
   .settings-grid,
-  .detailed-bottom-grid {
+  .detailed-bottom-grid,
+  .reports-filter-grid {
     grid-template-columns: 1fr !important;
-    gap: 20px;
+    gap: 14px;
   }
 }
 
