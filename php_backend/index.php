@@ -583,6 +583,34 @@ try {
         ]);
     }
 
+    if ($path === '/api/reports/full' && $method === 'GET') {
+        $u = requireAuth(['BUSINESS_USER']);
+        $startMonth = trim($_GET['startMonth'] ?? '');
+        $endMonth   = trim($_GET['endMonth'] ?? '');
+        $startDate  = trim($_GET['startDate'] ?? '');
+        $endDate    = trim($_GET['endDate'] ?? '');
+
+        if ($startMonth && preg_match('/^\d{4}-\d{2}$/', $startMonth)) {
+            $startDate = $startMonth . '-01';
+        }
+        if ($endMonth && preg_match('/^\d{4}-\d{2}$/', $endMonth)) {
+            $endDate = date('Y-m-t', strtotime($endMonth . '-01'));
+        }
+
+        if (!$startDate || !$endDate) {
+            jsonResponse(['success' => false, 'error' => 'Başlangıç ve bitiş ayı zorunludur.'], 400);
+        }
+
+        $rows = Database::query(
+            "SELECT * FROM invoices
+             WHERE tenant_id = ? AND status = 'BASARILI' AND invoice_date >= ? AND invoice_date <= ?
+             ORDER BY invoice_date DESC, created_at DESC",
+            [$u['tenantId'], $startDate, $endDate]
+        );
+
+        jsonResponse(['success' => true, 'rows' => $rows]);
+    }
+
     // 12. AYARLAR: FİRMA BİLGİLERİ (COMPANY SETTINGS)
     if ($path === '/api/settings/company' && $method === 'GET') {
         $u = requireAuth(['BUSINESS_USER', 'ADMIN']);
