@@ -49,11 +49,8 @@ const DashboardView = {
           <span class="badge badge-success">GİB ONAYLI</span>
         </td>
         <td style="text-align: right; white-space: nowrap;">
-          <button class="btn btn-outline btn-sm btn-dash-view-invoice" data-id="${inv.id}" data-num="${inv.invoice_number}" title="Yazdır / Görüntüle">
-            🖨️ Yazdır
-          </button>
-          <button class="btn btn-outline btn-sm btn-dash-cancel-invoice" data-id="${inv.id}" style="margin-left: 4px; color: #ef4444;" title="Faturayı İptal Et">
-            İptal
+          <button class="btn btn-outline btn-sm btn-dash-view-invoice" data-id="${inv.id}" data-num="${inv.invoice_number}" title="Fatura Önizleme">
+            👁️ Önizleme
           </button>
         </td>
       </tr>
@@ -115,21 +112,6 @@ const DashboardView = {
     document.querySelectorAll('.btn-dash-view-invoice').forEach(btn => {
       btn.addEventListener('click', () => {
         Modals.showPrintModal(btn.dataset.id, btn.dataset.num);
-      });
-    });
-
-    document.querySelectorAll('.btn-dash-cancel-invoice').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const reason = prompt('Lütfen iptal gerekçesini belirtiniz:');
-        if (reason) {
-          try {
-            await API.cancelInvoice(btn.dataset.id, reason);
-            Toast.success('Fatura iptal edildi.');
-            App.render();
-          } catch (err) {
-            Toast.error(err.message);
-          }
-        }
       });
     });
   }
