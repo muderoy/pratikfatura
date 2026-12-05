@@ -74,6 +74,7 @@ function requireAuth(array $allowedRoles = []): array {
 function jsonResponse(array $data, int $statusCode = 200) {
     http_response_code($statusCode);
     header('Content-Type: application/json; charset=UTF-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
@@ -548,8 +549,22 @@ try {
     // 11. RAPORLAR / DASHBOARD SUMMARY
     if ($path === '/api/reports/summary' && $method === 'GET') {
         $u = requireAuth(['BUSINESS_USER']);
+        $monthLike = date('Y-m') . '%';
+
         $totalInvoices = Database::get('SELECT COUNT(*) as cnt, COALESCE(SUM(grand_total), 0) as total FROM invoices WHERE tenant_id = ?', [$u['tenantId']]);
         $todayInvoices = Database::get('SELECT COUNT(*) as cnt, COALESCE(SUM(grand_total), 0) as total FROM invoices WHERE tenant_id = ? AND invoice_date = ?', [$u['tenantId'], date('Y-m-d')]);
+        $monthStats = Database::get(
+            "SELECT COUNT(*) as cnt, COALESCE(SUM(grand_total), 0) as total, COALESCE(SUM(vat_total), 0) as vat_total
+             FROM invoices
+             WHERE tenant_id = ? AND invoice_date LIKE ? AND status = 'BASARILI'",
+            [$u['tenantId'], $monthLike]
+        );
+        $monthApprovedInvoices = Database::query(
+            "SELECT * FROM invoices
+             WHERE tenant_id = ? AND invoice_date LIKE ? AND status = 'BASARILI'
+             ORDER BY invoice_date DESC, created_at DESC",
+            [$u['tenantId'], $monthLike]
+        );
 
         jsonResponse([
             'success' => true,
@@ -558,7 +573,13 @@ try {
                 'totalVolume'   => (float)$totalInvoices['total'],
                 'todayInvoices' => (int)$todayInvoices['cnt'],
                 'todayVolume'   => (float)$todayInvoices['total']
-            ]
+            ],
+            'thisMonth' => [
+                'count'    => (int)($monthStats['cnt'] ?? 0),
+                'total'    => (float)($monthStats['total'] ?? 0),
+                'vatTotal' => (float)($monthStats['vat_total'] ?? 0)
+            ],
+            'monthApprovedInvoices' => $monthApprovedInvoices
         ]);
     }
 
