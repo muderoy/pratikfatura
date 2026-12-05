@@ -20,17 +20,85 @@ const QuickInvoiceView = {
     return (State.tenant && State.tenant.iban) ? String(State.tenant.iban).trim() : '';
   },
 
-  getInitialNotes() {
-    if (State.invoiceDraftNotes !== undefined && State.invoiceDraftNotes !== null && State.invoiceDraftNotes !== '') {
-      return State.invoiceDraftNotes;
-    }
-    if (this.isIbanAutoAddEnabled()) {
-      const iban = this.getCompanyIban();
-      if (iban) {
-        return `IBAN: ${iban}`;
+  numberToTurkishWords(amount) {
+    const num = Math.round((Number(amount) || 0) * 100) / 100;
+    const lira = Math.floor(num);
+    const kurus = Math.round((num - lira) * 100);
+
+    const ones = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+    const tens = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+    const scales = ['', 'bin', 'milyon', 'milyar', 'trilyon'];
+
+    const convertThreeDigits = (n) => {
+      let str = '';
+      const h = Math.floor(n / 100);
+      const t = Math.floor((n % 100) / 10);
+      const o = n % 10;
+      if (h > 0) {
+        str += (h === 1 ? '' : ones[h]) + 'yüz';
       }
+      if (t > 0) str += tens[t];
+      if (o > 0) str += ones[o];
+      return str;
+    };
+
+    const convertInteger = (n) => {
+      if (n === 0) return 'sıfır';
+      let result = '';
+      let scaleIdx = 0;
+      let rem = n;
+      while (rem > 0) {
+        const group = rem % 1000;
+        if (group > 0) {
+          let groupText = convertThreeDigits(group);
+          if (scaleIdx === 1 && group === 1) {
+            groupText = 'bin';
+          } else {
+            groupText += scales[scaleIdx];
+          }
+          result = groupText + result;
+        }
+        rem = Math.floor(rem / 1000);
+        scaleIdx++;
+      }
+      return result;
+    };
+
+    let words = '';
+    if (lira > 0 || kurus === 0) {
+      words += convertInteger(lira) + 'türklirası';
     }
-    return '';
+    if (kurus > 0) {
+      words += convertInteger(kurus) + 'kuruş';
+    }
+
+    if (!words) return '';
+    const firstChar = words.charAt(0).toLocaleUpperCase('tr-TR');
+    return `Yalnız:${firstChar}${words.slice(1)}.`;
+  },
+
+  buildAutoNotes(existingNotes, grandTotal) {
+    const yalnizLine = grandTotal > 0 ? this.numberToTurkishWords(grandTotal) : '';
+    const iban = this.isIbanAutoAddEnabled() ? this.getCompanyIban() : '';
+    const ibanLine = iban ? `IBAN: ${iban}` : '';
+
+    // Mevcut not içindeki eski Yalnız: ve IBAN: satırlarını ayıkla
+    const customLines = (existingNotes || '')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(l => l && !l.startsWith('Yalnız:') && !l.startsWith('IBAN:'));
+
+    const lines = [];
+    if (yalnizLine) lines.push(yalnizLine);
+    if (ibanLine) lines.push(ibanLine);
+    for (const cl of customLines) {
+      lines.push(cl);
+    }
+    return lines.join('\n');
+  },
+
+  getInitialNotes(grandTotal = 0) {
+    return this.buildAutoNotes(State.invoiceDraftNotes || '', grandTotal);
   },
 
   async render() {
@@ -381,7 +449,7 @@ const QuickInvoiceView = {
               <label style="font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px; display: block;">
                 Fatura Açıklaması / Not (İsteğe Bağlı)
               </label>
-              <input type="text" id="invoice-notes-input" class="form-input" value="${this.getInitialNotes()}" placeholder="Örn: 34 ABC 123 plakalı araç taşıma bedeli" style="height: 42px; font-size: 13px; background: #0b0f19; border: 1px solid #1e293b; color: #f8fafc; border-radius: 8px; width: 100%;">
+              <textarea id="invoice-notes-input" class="form-textarea" rows="3" placeholder="Örn: 34 ABC 123 plakalı araç taşıma bedeli" style="font-size: 13px; background: #0b0f19; border: 1px solid #1e293b; color: #f8fafc; border-radius: 8px; width: 100%; padding: 10px 12px; line-height: 1.5;">${this.getInitialNotes(totals.grandTotal)}</textarea>
               ${this.isIbanAutoAddEnabled() && this.getCompanyIban() ? `
                 <div style="font-size: 11px; color: #60a5fa; margin-top: 5px; display: flex; align-items: center; gap: 4px;">
                   <span>💳</span> <span>Banka IBAN bilginiz fatura açıklamasına otomatik eklenecektir.</span>
@@ -521,7 +589,7 @@ const QuickInvoiceView = {
                 <span style="font-size: 15px;">📝</span>
                 <div>
                   <strong style="color: #f8fafc; display: block; margin-bottom: 2px;">Fatura Notu / Açıklama:</strong>
-                  <span style="color: #cbd5e1; word-break: break-word;">${notes}</span>
+                  <span style="color: #cbd5e1; word-break: break-word; white-space: pre-line; line-height: 1.6;">${notes}</span>
                 </div>
               </div>
             ` : ''}
@@ -754,14 +822,9 @@ const QuickInvoiceView = {
           return;
         }
 
-        let notes = document.getElementById('invoice-notes-input')?.value || '';
-        if (this.isIbanAutoAddEnabled()) {
-          const iban = this.getCompanyIban();
-          if (iban && !notes.includes(iban)) {
-            notes = notes.trim() ? `${notes.trim()} - IBAN: ${iban}` : `IBAN: ${iban}`;
-          }
-        }
-        State.invoiceDraftNotes = notes;
+        const totals = State.getCartTotals();
+        const rawNotes = document.getElementById('invoice-notes-input')?.value || '';
+        State.invoiceDraftNotes = this.buildAutoNotes(rawNotes, totals.grandTotal);
 
         // 4. Adıma geç
         this.currentStep = 4;
