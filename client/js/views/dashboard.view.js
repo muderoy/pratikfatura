@@ -5,146 +5,130 @@
 const DashboardView = {
   async render() {
     let summary = {
-      today: { count: 0, total: 0 },
-      thisMonth: { count: 0, total: 0 },
-      recentInvoices: [],
-      topCustomers: [],
-      topProducts: [],
-      vatDistribution: []
+      thisMonth: { count: 0, total: 0, vatTotal: 0 },
+      monthApprovedInvoices: []
     };
 
     try {
-      summary = await API.getDashboardSummary();
+      const res = await API.getDashboardSummary();
+      summary = res || summary;
     } catch (e) {
       console.error('Dashboard fetch error:', e);
     }
 
-    const recentInvoicesRows = (summary.recentInvoices || []).map(inv => `
+    const thisMonth = summary.thisMonth || { count: 0, total: 0, vatTotal: 0 };
+    const invoices = summary.monthApprovedInvoices || [];
+
+    const invoiceRows = invoices.map(inv => `
       <tr>
-        <td><strong>${inv.invoice_number}</strong></td>
-        <td>${State.formatDate(inv.invoice_date)}</td>
-        <td>${inv.receiver_title}</td>
-        <td style="text-align: right; font-weight: 700;">${State.formatCurrency(inv.grand_total)}</td>
+        <td>
+          <strong style="color: #60a5fa;">${inv.invoice_number}</strong>
+          ${inv.gib_uuid ? `<div style="font-size: 10px; color: #94a3b8;">ETTN: ${inv.gib_uuid.substring(0, 13)}...</div>` : ''}
+        </td>
+        <td>
+          <div style="color: #f8fafc;">${State.formatDate(inv.invoice_date)}</div>
+          <div style="font-size: 11px; color: #94a3b8;">${inv.invoice_time || ''}</div>
+        </td>
+        <td>
+          <div style="font-weight: 600; color: #f8fafc;">${inv.receiver_title}</div>
+        </td>
+        <td>
+          <code style="color: #60a5fa; background: #0b0f19; padding: 2px 6px; border-radius: 4px; border: 1px solid #1e293b;">${inv.receiver_tax_number}</code>
+        </td>
+        <td style="text-align: right; color: #94a3b8;">
+          ${State.formatCurrency(inv.vat_total, inv.currency)}
+        </td>
+        <td style="text-align: right; font-weight: 800; color: #38bdf8; font-size: 15px;">
+          ${State.formatCurrency(inv.grand_total, inv.currency)}
+        </td>
         <td style="text-align: center;">
-          <span class="badge ${inv.status === 'BASARILI' ? 'badge-success' : 'badge-warning'}">${inv.status}</span>
+          <span class="badge badge-success">GİB ONAYLI</span>
+        </td>
+        <td style="text-align: right; white-space: nowrap;">
+          <button class="btn btn-outline btn-sm btn-dash-view-invoice" data-id="${inv.id}" data-num="${inv.invoice_number}" title="Yazdır / Görüntüle">
+            🖨️ Yazdır
+          </button>
+          <button class="btn btn-outline btn-sm btn-dash-cancel-invoice" data-id="${inv.id}" style="margin-left: 4px; color: #ef4444;" title="Faturayı İptal Et">
+            İptal
+          </button>
         </td>
       </tr>
     `).join('');
 
-    const topCustRows = (summary.topCustomers || []).map((c, i) => `
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
-        <div>
-          <span style="font-weight: 700; color: #1e3a8a; margin-right: 8px;">#${i + 1}</span>
-          <span style="font-weight: 600; color: #0f172a;">${c.receiver_title}</span>
-          <div style="font-size: 11px; color: #64748b;">${c.invoice_count} Fatura Düzenlendi</div>
-        </div>
-        <div style="font-weight: 800; color: #0f172a;">${State.formatCurrency(c.total_amount)}</div>
-      </div>
-    `).join('');
-
-    const topProdRows = (summary.topProducts || []).map((p, i) => `
-      <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
-        <div>
-          <span style="font-weight: 700; color: #2563eb; margin-right: 8px;">#${i + 1}</span>
-          <span style="font-weight: 600; color: #0f172a;">${p.name}</span>
-          <div style="font-size: 11px; color: #64748b;">${p.count} Kez Kullanıldı</div>
-        </div>
-        <div style="font-weight: 800; color: #0f172a;">${State.formatCurrency(p.total_amount)}</div>
-      </div>
-    `).join('');
-
     return `
       <div class="content-area">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
-          <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #0f172a;">📊 Genel Bakış</h1>
-            <p style="font-size: 13px; color: #64748b;">Satış hacmi, fatura istatistikleri ve anlık durum.</p>
-          </div>
-          <a href="#/pos" class="btn btn-success" style="font-size: 15px; padding: 12px 24px;">
-            ⚡ YENİ FATURA KES (POS)
-          </a>
+        <div style="margin-bottom: 24px;">
+          <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📊 Genel Bakış</h1>
         </div>
 
-        <!-- 4 Özet Metrik Kartı -->
+        <!-- 3 Özet Metrik Kartı (Bu Ay) -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px;">
-          <div class="card" style="padding: 20px; border-left: 4px solid #2563eb;">
-            <div style="font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Bugünkü Fatura Sayısı</div>
-            <div style="font-size: 28px; font-weight: 900; color: #1e3a8a; margin-top: 6px;">${summary.today?.count || 0} Adet</div>
+          <div class="card" style="padding: 20px; border-left: 4px solid #3b82f6;">
+            <div style="font-size: 12px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Bu Ay Kesilen Fatura Sayısı</div>
+            <div style="font-size: 28px; font-weight: 900; color: #60a5fa; margin-top: 6px;">${thisMonth.count || 0} Adet</div>
           </div>
           <div class="card" style="padding: 20px; border-left: 4px solid #10b981;">
-            <div style="font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Bugünkü Satış Toplamı</div>
-            <div style="font-size: 28px; font-weight: 900; color: #047857; margin-top: 6px;">${State.formatCurrency(summary.today?.total || 0)}</div>
+            <div style="font-size: 12px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Bu Ay Satış Hacmi</div>
+            <div style="font-size: 28px; font-weight: 900; color: #34d399; margin-top: 6px;">${State.formatCurrency(thisMonth.total || 0)}</div>
           </div>
           <div class="card" style="padding: 20px; border-left: 4px solid #f59e0b;">
-            <div style="font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Bu Ay Kesilen Fatura</div>
-            <div style="font-size: 28px; font-weight: 900; color: #b45309; margin-top: 6px;">${summary.thisMonth?.count || 0} Adet</div>
-          </div>
-          <div class="card" style="padding: 20px; border-left: 4px solid #8b5cf6;">
-            <div style="font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase;">Bu Ay Satış Hacmi</div>
-            <div style="font-size: 28px; font-weight: 900; color: #6d28d9; margin-top: 6px;">${State.formatCurrency(summary.thisMonth?.total || 0)}</div>
+            <div style="font-size: 12px; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Bu Ay Hesaplanan KDV</div>
+            <div style="font-size: 28px; font-weight: 900; color: #f59e0b; margin-top: 6px;">${State.formatCurrency(thisMonth.vatTotal || 0)}</div>
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
-          <!-- Son Kesilen Faturalar -->
-          <div class="card" style="padding: 0; overflow: hidden;">
-            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-              <h3 style="font-size: 15px; font-weight: 700; color: #0f172a;">Son Kesilen Faturalar</h3>
-              <a href="#/invoices" style="font-size: 12px; color: #2563eb; text-decoration: none; font-weight: 600;">Tümünü Gör →</a>
-            </div>
-            <div class="table-responsive">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>Fatura No</th>
-                    <th>Tarih</th>
-                    <th>Alıcı</th>
-                    <th style="text-align: right;">Tutar</th>
-                    <th style="text-align: center;">Durum</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${recentInvoicesRows || '<tr><td colspan="5" style="text-align: center; padding: 20px; color: #94a3b8;">Henüz fatura bulunmuyor.</td></tr>'}
-                </tbody>
-              </table>
-            </div>
+        <!-- Bu Ay Kesilmiş ve GİB Onaylı Faturalar -->
+        <div class="card" style="padding: 0; overflow: hidden;">
+          <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+            <h3 style="font-size: 15px; font-weight: 700; color: #f8fafc;">Bu Ay Onaylanan Faturalar (GİB Onaylı)</h3>
+            <a href="#/invoices" style="font-size: 12px; color: #60a5fa; text-decoration: none; font-weight: 600;">Tümünü Gör →</a>
           </div>
-
-          <!-- En Çok Çalışılan Müşteriler -->
-          <div class="card">
-            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">En Çok Çalışılan Müşteriler</h3>
-            ${topCustRows || '<div style="color: #94a3b8; font-size: 13px; text-align: center; padding: 20px;">Veri yok</div>'}
-          </div>
-        </div>
-
-        <!-- En Çok Satılan Hizmetler & KDV Dağılımı -->
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
-          <div class="card">
-            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">En Çok Tercih Edilen Hizmetler</h3>
-            ${topProdRows || '<div style="color: #94a3b8; font-size: 13px; text-align: center; padding: 20px;">Veri yok</div>'}
-          </div>
-
-          <div class="card">
-            <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 12px;">KDV Matrah ve Vergi Dağılımı</h3>
-            ${(summary.vatDistribution || []).map(v => `
-              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9;">
-                <div>
-                  <span class="badge badge-info">%${v.vat_rate} KDV</span>
-                  <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Matrah: ${State.formatCurrency(v.total_matrah)}</div>
-                </div>
-                <div style="text-align: right;">
-                  <div style="font-weight: 800; color: #0f172a;">${State.formatCurrency(v.total_vat)}</div>
-                  <div style="font-size: 10px; color: #64748b;">Hesaplanan Vergi</div>
-                </div>
-              </div>
-            `).join('') || '<div style="color: #94a3b8; font-size: 13px; text-align: center; padding: 20px;">Veri yok</div>'}
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Fatura No</th>
+                  <th>Tarih / Saat</th>
+                  <th>Müşteri (Alıcı)</th>
+                  <th>VKN / TCKN</th>
+                  <th style="text-align: right;">KDV</th>
+                  <th style="text-align: right;">Toplam Tutar</th>
+                  <th style="text-align: center;">Durum</th>
+                  <th style="text-align: right;">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${invoiceRows || '<tr><td colspan="8" style="text-align: center; padding: 32px; color: #94a3b8;">Bu ay içinde GİB tarafından onaylanmış fatura bulunmuyor.</td></tr>'}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     `;
   },
 
-  bindEvents() {}
+  bindEvents() {
+    document.querySelectorAll('.btn-dash-view-invoice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        Modals.showPrintModal(btn.dataset.id, btn.dataset.num);
+      });
+    });
+
+    document.querySelectorAll('.btn-dash-cancel-invoice').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const reason = prompt('Lütfen iptal gerekçesini belirtiniz:');
+        if (reason) {
+          try {
+            await API.cancelInvoice(btn.dataset.id, reason);
+            Toast.success('Fatura iptal edildi.');
+            App.render();
+          } catch (err) {
+            Toast.error(err.message);
+          }
+        }
+      });
+    });
+  }
 };
 
 window.DashboardView = DashboardView;
