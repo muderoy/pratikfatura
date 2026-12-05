@@ -8,10 +8,10 @@ const InvoiceListView = {
   async render() {
     return `
       <div class="content-area">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #0f172a;">📑 Faturalarım</h1>
-            <p style="font-size: 13px; color: #64748b;">Düzenlenen e-Arşiv faturaları, durumları ve yazdırma seçenekleri.</p>
+            <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📑 Faturalarım</h1>
+            <p style="font-size: 13px; color: #94a3b8;">Düzenlenen e-Arşiv faturaları, durumları ve yazdırma seçenekleri.</p>
           </div>
           <div style="display: flex; gap: 10px;">
             <a href="#/pos" class="btn btn-primary btn-sm">⚡ Hızlı Fatura Kes</a>
@@ -127,23 +127,23 @@ const InvoiceListView = {
         return `
           <tr>
             <td>
-              <strong style="color: #1e3a8a;">${inv.invoice_number}</strong>
-              ${inv.gib_uuid ? `<div style="font-size: 10px; color: #64748b;">ETTN: ${inv.gib_uuid.substring(0, 13)}...</div>` : ''}
+              <strong style="color: #60a5fa;">${inv.invoice_number}</strong>
+              ${inv.gib_uuid ? `<div style="font-size: 10px; color: #94a3b8;">ETTN: ${inv.gib_uuid.substring(0, 13)}...</div>` : ''}
             </td>
             <td>
-              <div>${State.formatDate(inv.invoice_date)}</div>
+              <div style="color: #f8fafc;">${State.formatDate(inv.invoice_date)}</div>
               <div style="font-size: 11px; color: #94a3b8;">${inv.invoice_time || ''}</div>
             </td>
             <td>
-              <div style="font-weight: 600; color: #0f172a;">${inv.receiver_title}</div>
+              <div style="font-weight: 600; color: #f8fafc;">${inv.receiver_title}</div>
             </td>
             <td>
-              <code>${inv.receiver_tax_number}</code>
+              <code style="color: #60a5fa; background: #0b0f19; padding: 2px 6px; border-radius: 4px; border: 1px solid #1e293b;">${inv.receiver_tax_number}</code>
             </td>
-            <td style="text-align: right; color: #64748b;">
+            <td style="text-align: right; color: #94a3b8;">
               ${State.formatCurrency(inv.vat_total, inv.currency)}
             </td>
-            <td style="text-align: right; font-weight: 800; color: #0f172a; font-size: 15px;">
+            <td style="text-align: right; font-weight: 800; color: #38bdf8; font-size: 15px;">
               ${State.formatCurrency(inv.grand_total, inv.currency)}
             </td>
             <td style="text-align: center;">
