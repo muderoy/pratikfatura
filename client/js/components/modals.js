@@ -379,33 +379,27 @@ const Modals = {
     backdrop.className = 'modal-backdrop';
     backdrop.id = 'modal-print';
 
-    const token = API.getToken();
     const a4Url = `/api/invoices/${invoiceId}/html`;
-    const thermalUrl = `/api/invoices/${invoiceId}/thermal`;
+    const shareUrl = `${window.location.origin}${a4Url}`;
 
     backdrop.innerHTML = `
       <div class="modal-card" style="max-width: 900px; width: 95%; height: 90vh; display: flex; flex-direction: column;">
         <div class="modal-header">
-          <div>
-            <h3 style="font-size: 16px; font-weight: 700; color: #0f172a;">Belge Yazdır & Görüntüle</h3>
-            <div style="font-size: 11px; color: #64748b;">Fatura No: ${invoiceNumber}</div>
-          </div>
-          <div style="display: flex; gap: 8px;">
-            <button id="btn-tab-a4" class="btn btn-primary btn-sm">A4 Resmî Format</button>
-            <button id="btn-tab-thermal" class="btn btn-outline btn-sm">80mm Termal POS Fişi</button>
-            <button type="button" class="btn btn-outline btn-sm modal-close" style="padding: 4px 8px;">✕</button>
-          </div>
+          <h3 style="font-size: 16px; font-weight: 700; color: #f8fafc;">e-Arşiv Fatura</h3>
+          <button type="button" class="btn btn-outline btn-sm modal-close" style="padding: 4px 8px;">✕</button>
         </div>
         <div class="modal-body" style="flex: 1; padding: 0; background: #e2e8f0;">
           <iframe id="print-iframe" src="${a4Url}" style="width: 100%; height: 100%; border: none; background: #fff;"></iframe>
         </div>
-        <div class="modal-footer" style="justify-content: space-between;">
-          <span style="font-size: 12px; color: #64748b;">* Tarayıcınızın Yazdır (Ctrl+P) komutu ile doğrudan çıktı alabilirsiniz.</span>
-          <div style="display: flex; gap: 8px;">
-            <button id="btn-do-print" class="btn btn-success btn-sm">
-              🖨️ Doğrudan Yazdır
+        <div class="modal-footer" style="justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <button type="button" class="btn btn-outline btn-sm modal-close">Kapat</button>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <button type="button" id="btn-save-pdf" class="btn btn-primary btn-sm">
+              📄 PDF Olarak Kaydet
             </button>
-            <button type="button" class="btn btn-outline btn-sm modal-close">Kapat</button>
+            <button type="button" id="btn-share-invoice" class="btn btn-success btn-sm">
+              📤 Paylaş
+            </button>
           </div>
         </div>
       </div>
@@ -414,27 +408,38 @@ const Modals = {
     document.body.appendChild(backdrop);
 
     const iframe = backdrop.querySelector('#print-iframe');
-    const tabA4 = backdrop.querySelector('#btn-tab-a4');
-    const tabThermal = backdrop.querySelector('#btn-tab-thermal');
 
-    tabA4.addEventListener('click', () => {
-      iframe.src = a4Url;
-      tabA4.className = 'btn btn-primary btn-sm';
-      tabThermal.className = 'btn btn-outline btn-sm';
-    });
-
-    tabThermal.addEventListener('click', () => {
-      iframe.src = thermalUrl;
-      tabThermal.className = 'btn btn-primary btn-sm';
-      tabA4.className = 'btn btn-outline btn-sm';
-    });
-
-    backdrop.querySelector('#btn-do-print').addEventListener('click', () => {
+    backdrop.querySelector('#btn-save-pdf').addEventListener('click', () => {
       try {
         iframe.contentWindow.focus();
         iframe.contentWindow.print();
       } catch (e) {
-        window.open(iframe.src, '_blank');
+        window.open(a4Url, '_blank');
+      }
+    });
+
+    backdrop.querySelector('#btn-share-invoice').addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `e-Arşiv Fatura ${invoiceNumber || ''}`.trim(),
+            text: `${invoiceNumber ? invoiceNumber + ' numaralı ' : ''}e-Arşiv faturanızı görüntüleyebilirsiniz:`,
+            url: shareUrl
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            Toast.error('Paylaşım sırasında bir hata oluştu.');
+          }
+        }
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          Toast.success('Fatura bağlantısı panoya kopyalandı.');
+        } catch (err) {
+          window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, '_blank');
+        }
+      } else {
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareUrl)}`, '_blank');
       }
     });
 
