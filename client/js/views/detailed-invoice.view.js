@@ -91,19 +91,19 @@ const DetailedInvoiceView = {
 
     return `
       <div class="content-area">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #0f172a;">📝 Detaylı Fatura Kes</h1>
-            <p style="font-size: 13px; color: #64748b;">Kurumsal B2B işlemler, kalem bazlı iskonto ve çoklu KDV oranları.</p>
+            <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">📝 Detaylı Fatura Kes</h1>
+            <p style="font-size: 13px; color: #94a3b8;">Kurumsal B2B işlemler, kalem bazlı iskonto ve çoklu KDV oranları.</p>
           </div>
           <a href="#/pos" class="btn btn-outline btn-sm">
-            ⚡ Hızlı Fatura (POS) Ekranına Dön
+            ⚡ Hızlı Fatura Ekranına Dön
           </a>
         </div>
 
         <div class="card">
           <div class="card-title">1. Müşteri (Alıcı) Bilgileri</div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+          <div class="form-row-2col" style="gap: 20px;">
             <div>
               <div class="form-group">
                 <label class="form-label">Müşteri Seçin *</label>
@@ -118,7 +118,7 @@ const DetailedInvoiceView = {
               </div>
             </div>
             <div>
-              <div id="cust-preview-box" style="padding: 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: #475569;">
+              <div id="cust-preview-box" style="padding: 12px; background: #0b0f19; border: 1px solid #1e293b; border-radius: 8px; font-size: 12px; color: #94a3b8;">
                 Müşteri seçildiğinde bilgileri burada görüntülenecektir.
               </div>
             </div>
@@ -154,7 +154,7 @@ const DetailedInvoiceView = {
           </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 400px; gap: 24px;">
+        <div class="detailed-bottom-grid">
           <div class="card">
             <div class="card-title">3. Fatura Notu ve Ödeme</div>
             <div class="form-group">
@@ -164,7 +164,7 @@ const DetailedInvoiceView = {
                 <div style="font-size: 11px; color: #60a5fa; margin-top: 4px;">ℹ️ Ayarlardan IBAN otomatik ekleme aktif.</div>
               ` : ''}
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-row-2col">
               <div class="form-group">
                 <label class="form-label">Ödeme Yöntemi</label>
                 <select id="detailed-payment-method" class="form-select">
@@ -184,7 +184,7 @@ const DetailedInvoiceView = {
             </div>
           </div>
 
-          <div class="card" style="background: #f8fafc;">
+          <div class="card">
             <div class="card-title">Fatura Toplamları</div>
             <div class="summary-row">
               <span>Mal / Hizmet Toplamı:</span>
