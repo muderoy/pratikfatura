@@ -24,14 +24,14 @@ const Sidebar = {
       ];
     } else if (user.role === 'RESELLER') {
       menuItems = [
-        { hash: '#/reseller', label: 'Bayi Özeti', icon: '📊' },
+        { hash: '#/reseller', label: 'Müşavir Özeti', icon: '📊' },
         { hash: '#/reseller-customers', label: 'Müşteri İşletmelerim', icon: '🏢' },
         { hash: '#/reseller-new-customer', label: 'Yeni Müşteri Tanımla', icon: '➕' }
       ];
     } else if (user.role === 'ADMIN') {
       menuItems = [
         { hash: '#/admin', label: 'Sistem Genel Bakış', icon: '📊' },
-        { hash: '#/admin-resellers', label: 'Bayi (Reseller) Yönetimi', icon: '🤝' },
+        { hash: '#/admin-resellers', label: 'Müşavir (Reseller) Yönetimi', icon: '🤝' },
         { hash: '#/admin-tenants', label: 'Tüm İşletmeler', icon: '🏢' },
         { hash: '#/admin-logs', label: 'Güvenlik ve Sistem Logları', icon: '🛡️' }
       ];
