@@ -30,8 +30,8 @@ const Navbar = {
 
         <div style="display: flex; align-items: center; gap: 10px;">
           ${sessionStorage.getItem('pf_reseller_return_token') && user.role === 'BUSINESS_USER' ? `
-            <button id="btn-return-reseller" class="btn btn-warning btn-sm" style="font-weight: 700; font-size: 11px; padding: 4px 8px; white-space: nowrap;">
-              ← Müşavir Panele Dön
+            <button id="btn-return-reseller" class="btn btn-warning btn-sm" style="font-weight: 700; font-size: 10px; line-height: 1.15; padding: 4px 8px; white-space: normal; text-align: center; max-width: 90px;">
+              ← Müşavir<br>Panele Dön
             </button>
           ` : ''}
           <div style="text-align: right; font-size: 14px; font-weight: 700; color: #f1f5f9;">
@@ -65,7 +65,7 @@ const Navbar = {
         } catch (err) {
           Toast.error(err.message || 'Müşavir paneline dönülemedi.');
           btnReturnReseller.disabled = false;
-          btnReturnReseller.textContent = '← Müşavir Panele Dön';
+          btnReturnReseller.innerHTML = '← Müşavir<br>Panele Dön';
         }
       });
     }
