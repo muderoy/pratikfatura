@@ -132,7 +132,9 @@ const AdminView = {
                 </tr>
               </thead>
               <tbody>
-                ${resellers.map(r => `
+                ${resellers.map(r => {
+                  const isActive = parseInt(r.is_active) === 1 || r.is_active === true;
+                  return `
                   <tr>
                     <td><strong>${r.name}</strong></td>
                     <td>${r.email}</td>
@@ -140,17 +142,20 @@ const AdminView = {
                     <td style="text-align: center;"><strong>${r.tenant_count}</strong> İşletme</td>
                     <td style="text-align: right; font-weight: 700;">${State.formatCurrency(r.total_volume)}</td>
                     <td style="text-align: center;">
-                      <span class="badge ${r.is_active ? 'badge-success' : 'badge-danger'}">
-                        ${r.is_active ? 'AKTİF' : 'PASİF'}
+                      <span class="badge ${isActive ? 'badge-success' : 'badge-danger'}">
+                        ${isActive ? 'AKTİF' : 'PASİF'}
                       </span>
                     </td>
-                    <td style="text-align: right;">
-                      <button class="btn btn-outline btn-sm btn-toggle-reseller" data-id="${r.id}">
-                        ${r.is_active ? 'Pasife Al' : 'Aktifleştir'}
+                    <td style="text-align: right; white-space: nowrap;">
+                      <button class="btn btn-primary btn-sm btn-admin-impersonate-reseller" data-id="${r.id}" data-name="${r.name}">
+                        🚀 Müşavir Paneline Git
+                      </button>
+                      <button class="btn btn-outline btn-sm btn-toggle-reseller" data-id="${r.id}" style="margin-left: 4px;">
+                        ${isActive ? 'Pasife Al' : 'Aktifleştir'}
                       </button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="7" style="text-align: center; padding: 20px;">Müşavir bulunamadı.</td></tr>'}
+                `; }).join('') || '<tr><td colspan="7" style="text-align: center; padding: 20px;">Müşavir bulunamadı.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -266,6 +271,33 @@ const AdminView = {
     // Create Reseller button
     document.getElementById('btn-create-reseller')?.addEventListener('click', () => {
       this.showCreateResellerModal();
+    });
+
+    // Impersonate Reseller
+    document.querySelectorAll('.btn-admin-impersonate-reseller').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.id;
+        const name = btn.dataset.name;
+        const originalHtml = btn.innerHTML;
+        try {
+          btn.disabled = true;
+          btn.textContent = 'Geçiş yapılıyor...';
+          const currentToken = API.getToken();
+          const res = await API.impersonateAdminReseller(id);
+          if (currentToken) {
+            sessionStorage.setItem('pf_admin_return_token', currentToken);
+          }
+          API.setToken(res.token);
+          State.setUser(res.user, null);
+          Toast.success(`${name} paneline geçiş yapıldı.`);
+          window.location.hash = '#/reseller';
+          App.render();
+        } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+          Toast.error(err.message);
+        }
+      });
     });
 
     // Toggle Reseller
