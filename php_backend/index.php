@@ -538,7 +538,7 @@ try {
         $u = requireAuth(['ADMIN']);
         $resellerId = $m[1];
         $reseller = Database::get("SELECT * FROM users WHERE id = ? AND role = 'RESELLER'", [$resellerId]);
-        if (!$reseller) jsonResponse(['success' => false, 'error' => 'Bayi bulunamadı.'], 404);
+        if (!$reseller) jsonResponse(['success' => false, 'error' => 'Müşavir bulunamadı.'], 404);
         $newStatus = (int)$reseller['is_active'] ? 0 : 1;
         Database::run('UPDATE users SET is_active = ? WHERE id = ?', [$newStatus, $resellerId]);
         jsonResponse(['success' => true]);
