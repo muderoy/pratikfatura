@@ -246,6 +246,12 @@ const API = {
     });
   },
 
+  impersonateAdminReseller(id) {
+    return this.request(`/api/admin/resellers/${id}/impersonate`, {
+      method: 'POST'
+    });
+  },
+
   getAdminTenants() {
     return this.request('/api/admin/tenants');
   },
