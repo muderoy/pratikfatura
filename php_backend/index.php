@@ -975,6 +975,75 @@ try {
         jsonResponse(['success' => true, 'tenant' => $tenant, 'invoices' => $invoices]);
     }
 
+    if (preg_match('#^/api/reseller/customers/([a-zA-Z0-9-]+)/impersonate$#', $path, $m) && $method === 'POST') {
+        $u = requireAuth(['RESELLER', 'ADMIN']);
+        $resellerId = $u['id'];
+        $tenantId = $m[1];
+
+        if ($u['role'] === 'ADMIN') {
+            $tenant = Database::get('SELECT * FROM tenants WHERE id = ?', [$tenantId]);
+        } else {
+            $tenant = Database::get(
+                "SELECT * FROM tenants WHERE id = ? AND (reseller_id = ? OR reseller_id = REPLACE(?, 'usr-', ''))",
+                [$tenantId, $resellerId, $resellerId]
+            );
+        }
+
+        if (!$tenant) {
+            jsonResponse(['success' => false, 'error' => 'İşletme bulunamadı veya bu işletmeye erişim yetkiniz yok.'], 404);
+        }
+
+        if (!(int)$tenant['is_active']) {
+            jsonResponse(['success' => false, 'error' => 'Bu işletme pasif durumda olduğu için paneline geçiş yapılamaz.'], 403);
+        }
+
+        $targetUser = Database::get(
+            "SELECT * FROM users WHERE tenant_id = ? AND role = 'BUSINESS_USER' ORDER BY created_at ASC LIMIT 1",
+            [$tenantId]
+        );
+
+        if (!$targetUser) {
+            jsonResponse(['success' => false, 'error' => 'Bu işletmeye tanımlı kullanıcı bulunamadı.'], 404);
+        }
+
+        if (!(int)$targetUser['is_active']) {
+            jsonResponse(['success' => false, 'error' => 'İşletme kullanıcısı pasif durumda.'], 403);
+        }
+
+        $token = Security::generateToken([
+            'id'             => $targetUser['id'],
+            'email'          => $targetUser['email'],
+            'role'           => $targetUser['role'],
+            'tenantId'       => $targetUser['tenant_id'],
+            'name'           => $targetUser['name'],
+            'impersonatedBy' => $u['id']
+        ]);
+
+        jsonResponse([
+            'success' => true,
+            'token'   => $token,
+            'user'    => [
+                'id'       => $targetUser['id'],
+                'name'     => $targetUser['name'],
+                'email'    => $targetUser['email'],
+                'role'     => $targetUser['role'],
+                'tenantId' => $targetUser['tenant_id']
+            ],
+            'tenant'  => [
+                'id'                 => $tenant['id'],
+                'name'               => $tenant['name'],
+                'taxNumber'          => $tenant['tax_number'],
+                'taxOffice'          => $tenant['tax_office'],
+                'city'               => $tenant['city'],
+                'phone'              => $tenant['phone'],
+                'email'              => $tenant['email'],
+                'iban'               => $tenant['iban'],
+                'invoicePrefix'      => $tenant['invoice_prefix'],
+                'includeIbanInNotes' => !empty($tenant['include_iban_in_notes'])
+            ]
+        ]);
+    }
+
     // Bilinmeyen Rota
     jsonResponse(['success' => false, 'error' => "Rota bulunamadı: {$method} {$path}"], 404);
 
