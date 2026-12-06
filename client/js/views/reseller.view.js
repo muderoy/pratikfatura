@@ -86,8 +86,8 @@ const ResellerView = {
                       </span>
                     </td>
                     <td style="text-align: right; white-space: nowrap;">
-                      <button class="btn btn-outline btn-sm btn-reseller-invoices" data-id="${c.id}" data-name="${c.name}">
-                        Faturaları İncele
+                      <button class="btn btn-primary btn-sm btn-reseller-impersonate" data-id="${c.id}" data-name="${c.name}">
+                        🚀 Müşteri Paneline Git
                       </button>
                       <button class="btn btn-outline btn-sm btn-toggle-my-customer" data-id="${c.id}" style="margin-left: 4px;">
                         ${isActive ? 'Durdur' : 'Aktifleştir'}
@@ -124,14 +124,27 @@ const ResellerView = {
       });
     });
 
-    document.querySelectorAll('.btn-reseller-invoices').forEach(btn => {
+    document.querySelectorAll('.btn-reseller-impersonate').forEach(btn => {
       btn.addEventListener('click', async () => {
         const id = btn.dataset.id;
         const name = btn.dataset.name;
+        const originalHtml = btn.innerHTML;
         try {
-          const res = await API.getResellerCustomerInvoices(id);
-          this.showInvoicesModal(name, res.invoices || []);
+          btn.disabled = true;
+          btn.textContent = 'Geçiş yapılıyor...';
+          const currentToken = API.getToken();
+          const res = await API.impersonateResellerCustomer(id);
+          if (currentToken) {
+            sessionStorage.setItem('pf_reseller_return_token', currentToken);
+          }
+          API.setToken(res.token);
+          State.setUser(res.user, res.tenant);
+          Toast.success(`${name} paneline geçiş yapıldı.`);
+          window.location.hash = '#/pos';
+          App.render();
         } catch (err) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
           Toast.error(err.message);
         }
       });
