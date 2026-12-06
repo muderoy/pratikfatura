@@ -80,17 +80,23 @@ const QuickInvoiceView = {
   buildAutoNotes(existingNotes, grandTotal) {
     const yalnizLine = grandTotal > 0 ? this.numberToTurkishWords(grandTotal) : '';
     const iban = this.isIbanAutoAddEnabled() ? this.getCompanyIban() : '';
-    const ibanLine = iban ? `IBAN: ${iban}` : '';
+    const ibanLines = iban
+      ? iban.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+      : [];
+    const ibanBlock = ibanLines.length > 1
+      ? `IBAN:\n${ibanLines.join('\n')}`
+      : (ibanLines.length === 1 ? `IBAN: ${ibanLines[0]}` : '');
 
-    // Mevcut not içindeki eski Yalnız: ve IBAN: satırlarını ayıkla
+    // Mevcut not içindeki eski Yalnız: ve IBAN satırlarını ayıkla
+    const ibanSet = new Set(ibanLines);
     const customLines = (existingNotes || '')
       .split(/\r?\n/)
       .map(l => l.trim())
-      .filter(l => l && !l.startsWith('Yalnız:') && !l.startsWith('IBAN:'));
+      .filter(l => l && !l.startsWith('Yalnız:') && !l.startsWith('IBAN:') && l !== 'IBAN:' && !ibanSet.has(l));
 
     const lines = [];
     if (yalnizLine) lines.push(yalnizLine);
-    if (ibanLine) lines.push(ibanLine);
+    if (ibanBlock) lines.push(ibanBlock);
     for (const cl of customLines) {
       lines.push(cl);
     }
@@ -449,7 +455,7 @@ const QuickInvoiceView = {
               <label style="font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px; display: block;">
                 Fatura Açıklaması / Not (İsteğe Bağlı)
               </label>
-              <textarea id="invoice-notes-input" class="form-textarea" rows="3" placeholder="Örn: 34 ABC 123 plakalı araç taşıma bedeli" style="font-size: 13px; background: #0b0f19; border: 1px solid #1e293b; color: #f8fafc; border-radius: 8px; width: 100%; padding: 10px 12px; line-height: 1.5;">${this.getInitialNotes(totals.grandTotal)}</textarea>
+              <textarea id="invoice-notes-input" class="form-textarea" rows="5" placeholder="Örn: 34 ABC 123 plakalı araç taşıma bedeli" style="font-size: 13px; background: #0b0f19; border: 1px solid #1e293b; color: #f8fafc; border-radius: 8px; width: 100%; padding: 10px 12px; line-height: 1.5;">${this.getInitialNotes(totals.grandTotal)}</textarea>
               ${this.isIbanAutoAddEnabled() && this.getCompanyIban() ? `
                 <div style="font-size: 11px; color: #60a5fa; margin-top: 5px; display: flex; align-items: center; gap: 4px;">
                   <span>💳</span> <span>Banka IBAN bilginiz fatura açıklamasına otomatik eklenecektir.</span>
