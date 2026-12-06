@@ -68,6 +68,26 @@ function requireAuth(array $allowedRoles = []): array {
         echo json_encode(['success' => false, 'error' => 'Bu işlem için yetkiniz bulunmamaktadır.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
+
+    // Kullanıcı ve bağlı işletme aktiflik kontrolü (Pasife alınan hesapların işlem yapmasını engelle)
+    $dbUser = Database::get('SELECT is_active, tenant_id FROM users WHERE id = ?', [$user['id']]);
+    if (!$dbUser || !(int)$dbUser['is_active']) {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=UTF-8');
+        echo json_encode(['success' => false, 'error' => 'Hesabınız askıya alınmıştır. Lütfen yöneticinizle iletişime geçiniz.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $tenantId = $dbUser['tenant_id'] ?? $user['tenantId'] ?? null;
+    if ($tenantId) {
+        $dbTenant = Database::get('SELECT is_active FROM tenants WHERE id = ?', [$tenantId]);
+        if ($dbTenant && !(int)$dbTenant['is_active']) {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['success' => false, 'error' => 'İşletme hesabınız pasife alınmıştır. İşlem yapabilmek için yöneticinizle iletişime geçiniz.'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+    }
+
     return $user;
 }
 
@@ -105,6 +125,9 @@ try {
         $tenant = null;
         if ($user['tenant_id']) {
             $tenant = Database::get('SELECT * FROM tenants WHERE id = ?', [$user['tenant_id']]);
+            if ($tenant && !(int)$tenant['is_active']) {
+                jsonResponse(['success' => false, 'error' => 'İşletme hesabınız pasife alınmıştır. Lütfen yöneticinizle iletişime geçiniz.'], 403);
+            }
         }
 
         $token = Security::generateToken([
