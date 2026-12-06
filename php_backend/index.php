@@ -552,6 +552,40 @@ try {
         jsonResponse(['success' => true]);
     }
 
+    // Admin: Müşavir Paneline Geçiş (Impersonate)
+    if (preg_match('#^/api/admin/resellers/([a-zA-Z0-9-]+)/impersonate$#', $path, $m) && $method === 'POST') {
+        $u = requireAuth(['ADMIN']);
+        $resellerId = $m[1];
+        $reseller = Database::get("SELECT * FROM users WHERE id = ? AND role = 'RESELLER'", [$resellerId]);
+        if (!$reseller) {
+            jsonResponse(['success' => false, 'error' => 'Müşavir bulunamadı.'], 404);
+        }
+        if (!(int)$reseller['is_active']) {
+            jsonResponse(['success' => false, 'error' => 'Bu müşavir hesabı pasif durumda olduğu için paneline geçiş yapılamaz.'], 403);
+        }
+
+        $token = Security::generateToken([
+            'id'             => $reseller['id'],
+            'email'          => $reseller['email'],
+            'role'           => $reseller['role'],
+            'tenantId'       => null,
+            'name'           => $reseller['name'],
+            'impersonatedBy' => $u['id']
+        ]);
+
+        jsonResponse([
+            'success' => true,
+            'token'   => $token,
+            'user'    => [
+                'id'       => $reseller['id'],
+                'name'     => $reseller['name'],
+                'email'    => $reseller['email'],
+                'role'     => $reseller['role'],
+                'tenantId' => null
+            ]
+        ]);
+    }
+
     // Admin: Sistem Logları
     if ($path === '/api/admin/logs' && $method === 'GET') {
         $u = requireAuth(['ADMIN']);
