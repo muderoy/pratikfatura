@@ -1,5 +1,5 @@
 /**
- * PRATİKFATURA Bayi (Reseller) Portalı Görünümü
+ * PRATİKFATURA Müşavir (Reseller) Portalı Görünümü
  */
 
 const ResellerView = {
@@ -15,7 +15,7 @@ const ResellerView = {
     } catch (e) {
       console.error('Reseller veri yükleme hatası:', e);
       if (typeof Toast !== 'undefined' && Toast.error) {
-        Toast.error(e.message || 'Bayi verileri yüklenirken hata oluştu.');
+        Toast.error(e.message || 'Müşavir verileri yüklenirken hata oluştu.');
       }
     }
 
@@ -25,7 +25,7 @@ const ResellerView = {
       <div class="content-area">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
           <div>
-            <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">🤝 Bayi Yönetim Portalı</h1>
+            <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc;">🤝 Müşavir Yönetim Portalı</h1>
             <p style="font-size: 13px; color: #94a3b8;">Müşteri işletmelerinizi tanımlayın, fatura kullanım istatistiklerini izleyin.</p>
           </div>
           <button type="button" id="btn-reseller-add-customer" class="btn btn-primary">
