@@ -28,7 +28,12 @@ const Navbar = {
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          ${sessionStorage.getItem('pf_reseller_return_token') && user.role === 'BUSINESS_USER' ? `
+            <button id="btn-return-reseller" class="btn btn-warning btn-sm" style="font-weight: 700; white-space: nowrap;">
+              ← Müşavir Paneline Dön
+            </button>
+          ` : ''}
           <div style="text-align: right; font-size: 14px; font-weight: 700; color: #f1f5f9;">
             ${user.name}
           </div>
@@ -42,9 +47,33 @@ const Navbar = {
   },
 
   bindEvents() {
+    const btnReturnReseller = document.getElementById('btn-return-reseller');
+    if (btnReturnReseller) {
+      btnReturnReseller.addEventListener('click', async () => {
+        const returnToken = sessionStorage.getItem('pf_reseller_return_token');
+        if (!returnToken) return;
+        try {
+          btnReturnReseller.disabled = true;
+          btnReturnReseller.textContent = 'Dönülüyor...';
+          API.setToken(returnToken);
+          sessionStorage.removeItem('pf_reseller_return_token');
+          const res = await API.getProfile();
+          State.setUser(res.user, res.tenant);
+          Toast.success('Müşavir paneline dönüldü.');
+          window.location.hash = res.user.role === 'ADMIN' ? '#/admin' : '#/reseller';
+          App.render();
+        } catch (err) {
+          Toast.error(err.message || 'Müşavir paneline dönülemedi.');
+          btnReturnReseller.disabled = false;
+          btnReturnReseller.textContent = '← Müşavir Paneline Dön';
+        }
+      });
+    }
+
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) {
       btnLogout.addEventListener('click', () => {
+        sessionStorage.removeItem('pf_reseller_return_token');
         API.setToken(null);
         State.setUser(null, null);
         window.location.hash = '#/login';
