@@ -13,7 +13,7 @@ const Navbar = {
     if (user.role === 'ADMIN') {
       roleBadge = '<span class="badge badge-danger">SİSTEM YÖNETİCİSİ</span>';
     } else if (user.role === 'RESELLER') {
-      roleBadge = '<span class="badge badge-warning">BAYİ (RESELLER)</span>';
+      roleBadge = '<span class="badge badge-warning">MÜŞAVİR (RESELLER)</span>';
     } else {
       roleBadge = `<span class="badge badge-info">${tenant?.name || 'İŞLETME'}</span>`;
     }
