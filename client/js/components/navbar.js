@@ -34,6 +34,11 @@ const Navbar = {
               ← Müşavir<br>Panele Dön
             </button>
           ` : ''}
+          ${sessionStorage.getItem('pf_admin_return_token') && user.role === 'RESELLER' ? `
+            <button id="btn-return-admin" class="btn btn-warning btn-sm" style="font-weight: 700; font-size: 10px; line-height: 1.15; padding: 4px 8px; white-space: normal; text-align: center; max-width: 90px;">
+              ← Admin<br>Panele Dön
+            </button>
+          ` : ''}
           <div style="text-align: right; font-size: 14px; font-weight: 700; color: #f1f5f9;">
             ${user.name}
           </div>
@@ -70,10 +75,34 @@ const Navbar = {
       });
     }
 
+    const btnReturnAdmin = document.getElementById('btn-return-admin');
+    if (btnReturnAdmin) {
+      btnReturnAdmin.addEventListener('click', async () => {
+        const returnToken = sessionStorage.getItem('pf_admin_return_token');
+        if (!returnToken) return;
+        try {
+          btnReturnAdmin.disabled = true;
+          btnReturnAdmin.textContent = 'Dönülüyor...';
+          API.setToken(returnToken);
+          sessionStorage.removeItem('pf_admin_return_token');
+          const res = await API.getProfile();
+          State.setUser(res.user, res.tenant);
+          Toast.success('Admin paneline dönüldü.');
+          window.location.hash = '#/admin-resellers';
+          App.render();
+        } catch (err) {
+          Toast.error(err.message || 'Admin paneline dönülemedi.');
+          btnReturnAdmin.disabled = false;
+          btnReturnAdmin.innerHTML = '← Admin<br>Panele Dön';
+        }
+      });
+    }
+
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) {
       btnLogout.addEventListener('click', () => {
         sessionStorage.removeItem('pf_reseller_return_token');
+        sessionStorage.removeItem('pf_admin_return_token');
         API.setToken(null);
         State.setUser(null, null);
         window.location.hash = '#/login';
