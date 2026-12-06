@@ -28,6 +28,7 @@ const API = {
 
     try {
       const response = await fetch(endpoint, {
+        cache: 'no-store',
         ...options,
         headers
       });
@@ -284,6 +285,12 @@ const API = {
 
   getResellerCustomerInvoices(id) {
     return this.request(`/api/reseller/customers/${id}/invoices`);
+  },
+
+  impersonateResellerCustomer(id) {
+    return this.request(`/api/reseller/customers/${id}/impersonate`, {
+      method: 'POST'
+    });
   }
 };
 
