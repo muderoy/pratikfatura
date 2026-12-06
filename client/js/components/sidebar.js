@@ -13,27 +13,27 @@ const Sidebar = {
 
     if (user.role === 'BUSINESS_USER') {
       menuItems = [
-        { hash: '#/pos', label: '⚡ Hızlı Fatura', icon: '⚡', highlight: true },
-        { hash: '#/dashboard', label: '📊 Dashboard', icon: '📊' },
-        { hash: '#/detailed-invoice', label: '📝 Detaylı Fatura Kes', icon: '📝' },
-        { hash: '#/invoices', label: '📑 Faturalarım', icon: '📑' },
-        { hash: '#/customers', label: '👥 Müşterilerim', icon: '👥' },
-        { hash: '#/products', label: '📦 Hizmet ve Kartlar', icon: '📦' },
-        { hash: '#/reports', label: '📈 Satış & KDV Raporu', icon: '📈' },
-        { hash: '#/settings', label: '⚙️ Firma Bilgileri & GİB', icon: '⚙️' }
+        { hash: '#/pos', label: 'Hızlı Fatura', icon: '⚡', highlight: true },
+        { hash: '#/dashboard', label: 'Dashboard', icon: '📊' },
+        { hash: '#/detailed-invoice', label: 'Detaylı Fatura Kes', icon: '📝' },
+        { hash: '#/invoices', label: 'Faturalarım', icon: '📑' },
+        { hash: '#/customers', label: 'Müşterilerim', icon: '👥' },
+        { hash: '#/products', label: 'Hizmet ve Kartlar', icon: '📦' },
+        { hash: '#/reports', label: 'Satış & KDV Raporu', icon: '📈' },
+        { hash: '#/settings', label: 'Firma Bilgileri & GİB', icon: '⚙️' }
       ];
     } else if (user.role === 'RESELLER') {
       menuItems = [
-        { hash: '#/reseller', label: '📊 Bayi Özeti', icon: '📊' },
-        { hash: '#/reseller-customers', label: '🏢 Müşteri İşletmelerim', icon: '🏢' },
-        { hash: '#/reseller-new-customer', label: '➕ Yeni Müşteri Tanımla', icon: '➕' }
+        { hash: '#/reseller', label: 'Bayi Özeti', icon: '📊' },
+        { hash: '#/reseller-customers', label: 'Müşteri İşletmelerim', icon: '🏢' },
+        { hash: '#/reseller-new-customer', label: 'Yeni Müşteri Tanımla', icon: '➕' }
       ];
     } else if (user.role === 'ADMIN') {
       menuItems = [
-        { hash: '#/admin', label: '📊 Sistem Genel Bakış', icon: '📊' },
-        { hash: '#/admin-resellers', label: '🤝 Bayi (Reseller) Yönetimi', icon: '🤝' },
-        { hash: '#/admin-tenants', label: '🏢 Tüm İşletmeler', icon: '🏢' },
-        { hash: '#/admin-logs', label: '🛡️ Güvenlik ve Sistem Logları', icon: '🛡️' }
+        { hash: '#/admin', label: 'Sistem Genel Bakış', icon: '📊' },
+        { hash: '#/admin-resellers', label: 'Bayi (Reseller) Yönetimi', icon: '🤝' },
+        { hash: '#/admin-tenants', label: 'Tüm İşletmeler', icon: '🏢' },
+        { hash: '#/admin-logs', label: 'Güvenlik ve Sistem Logları', icon: '🛡️' }
       ];
     }
 
@@ -64,7 +64,7 @@ const Sidebar = {
           ${itemsHtml}
         </nav>
         <div style="padding: 16px; border-top: 1px solid var(--border); font-size: 11px; color: #94a3b8; text-align: center;">
-          PRATİKFATURA v1.0.0<br>GİB e-Arşiv Uyumlu
+          Kesfatura.com v1.0.0<br>Pratik E-Arşiv Fatura Kes
         </div>
       </aside>
     `;
