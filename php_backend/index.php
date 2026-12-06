@@ -696,7 +696,12 @@ try {
             );
         } catch (Exception $e) {
             try {
+                Database::run("ALTER TABLE tenants MODIFY COLUMN iban TEXT DEFAULT NULL");
+            } catch (Exception $eIban) {}
+            try {
                 Database::run("ALTER TABLE tenants ADD COLUMN include_iban_in_notes TINYINT(1) DEFAULT 0");
+            } catch (Exception $eCol) {}
+            try {
                 Database::run(
                     "UPDATE tenants SET name = ?, tax_number = ?, tax_office = ?, address = ?, city = ?, district = ?, phone = ?, email = ?, iban = ?, include_iban_in_notes = ? WHERE id = ?",
                     [$name, $taxNumber, $taxOffice, $address, $city, $district, $phone, $email, $iban, $includeIban, $tenantId]
