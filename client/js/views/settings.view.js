@@ -7,6 +7,8 @@ const SettingsView = {
   gib: null,
 
   async render() {
+    this.company = {};
+    this.gib = {};
     try {
       const compRes = await API.getCompanySettings();
       this.company = compRes.company || {};
@@ -85,7 +87,7 @@ const SettingsView = {
 
               <div class="form-group">
                 <label class="form-label">Banka IBAN Numarası</label>
-                <input type="text" id="company-iban-input" name="iban" class="form-input" value="${c.iban || ''}" placeholder="TR00 0000 0000 0000 0000 0000 00">
+                <textarea id="company-iban-input" name="iban" class="form-textarea" rows="5" placeholder="Her satıra bir IBAN yazabilirsiniz:&#10;TR00 0000 0000 0000 0000 0000 00" style="line-height: 1.5; resize: vertical;">${c.iban || ''}</textarea>
               </div>
 
               <div class="form-group" style="margin-top: -4px; margin-bottom: 20px;">
