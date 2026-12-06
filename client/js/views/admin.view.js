@@ -39,11 +39,11 @@ const AdminView = {
             <h1 style="font-size: 24px; font-weight: 800; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
               👑 Sistem Yönetim Paneli (Admin)
             </h1>
-            <p style="font-size: 13px; color: #94a3b8;">Sistem geneli bayiler, işletmeler, GİB entegrasyon sağlığı ve denetim kayıtları.</p>
+            <p style="font-size: 13px; color: #94a3b8;">Sistem geneli müşavirler, işletmeler, GİB entegrasyon sağlığı ve denetim kayıtları.</p>
           </div>
           <div style="display: flex; gap: 8px;">
             <button class="btn btn-sm ${this.activeTab === 'stats' ? 'btn-primary' : 'btn-outline'} tab-btn" data-tab="stats">Genel İstatistikler</button>
-            <button class="btn btn-sm ${this.activeTab === 'resellers' ? 'btn-primary' : 'btn-outline'} tab-btn" data-tab="resellers">Bayi (Reseller) Yönetimi</button>
+            <button class="btn btn-sm ${this.activeTab === 'resellers' ? 'btn-primary' : 'btn-outline'} tab-btn" data-tab="resellers">Müşavir (Reseller) Yönetimi</button>
             <button class="btn btn-sm ${this.activeTab === 'tenants' ? 'btn-primary' : 'btn-outline'} tab-btn" data-tab="tenants">İşletmeler (Tenants)</button>
             <button class="btn btn-sm ${this.activeTab === 'logs' ? 'btn-primary' : 'btn-outline'} tab-btn" data-tab="logs">Sistem & Güvenlik Logları</button>
           </div>
@@ -65,7 +65,7 @@ const AdminView = {
             <div style="font-size: 11px; color: #10b981;">${s.activeTenants || 0} Aktif İşletme</div>
           </div>
           <div class="card" style="padding: 20px;">
-            <div style="font-size: 11px; color: #94a3b8; font-weight: 700;">KAYITLI BAYİ (RESELLER)</div>
+            <div style="font-size: 11px; color: #94a3b8; font-weight: 700;">KAYITLI MÜŞAVİR (RESELLER)</div>
             <div style="font-size: 28px; font-weight: 900; color: #f59e0b; margin-top: 4px;">${s.totalResellers || 0}</div>
           </div>
           <div class="card" style="padding: 20px;">
@@ -115,14 +115,14 @@ const AdminView = {
     if (this.activeTab === 'resellers') {
       return `
         <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
-          <button id="btn-create-reseller" class="btn btn-primary btn-sm">➕ Yeni Bayi (Reseller) Tanımla</button>
+          <button id="btn-create-reseller" class="btn btn-primary btn-sm">➕ Yeni Müşavir (Reseller) Tanımla</button>
         </div>
         <div class="card" style="padding: 0; overflow: hidden;">
           <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>Bayi Adı</th>
+                  <th>Müşavir Adı</th>
                   <th>E-Posta</th>
                   <th>Telefon</th>
                   <th style="text-align: center;">Kayıtlı Müşteri</th>
@@ -150,7 +150,7 @@ const AdminView = {
                       </button>
                     </td>
                   </tr>
-                `).join('') || '<tr><td colspan="7" style="text-align: center; padding: 20px;">Bayi bulunamadı.</td></tr>'}
+                `).join('') || '<tr><td colspan="7" style="text-align: center; padding: 20px;">Müşavir bulunamadı.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -167,7 +167,7 @@ const AdminView = {
                 <tr>
                   <th>İşletme Adı</th>
                   <th>VKN / TCKN</th>
-                  <th>Bağlı Bayi</th>
+                  <th>Bağlı Müşavir</th>
                   <th>Şehir</th>
                   <th style="text-align: center;">Fatura Sayısı</th>
                   <th style="text-align: right;">Toplam Satış</th>
@@ -273,7 +273,7 @@ const AdminView = {
       btn.addEventListener('click', async () => {
         try {
           await API.toggleAdminResellerStatus(btn.dataset.id);
-          Toast.success('Bayi durumu güncellendi.');
+          Toast.success('Müşavir durumu güncellendi.');
           App.render();
         } catch (err) {
           Toast.error(err.message);
@@ -302,18 +302,18 @@ const AdminView = {
     backdrop.innerHTML = `
       <div class="modal-card">
         <div class="modal-header">
-          <h3 style="font-size: 16px; font-weight: 700;">➕ Yeni Bayi (Reseller) Oluştur</h3>
+          <h3 style="font-size: 16px; font-weight: 700;">➕ Yeni Müşavir (Reseller) Oluştur</h3>
           <button type="button" class="btn btn-outline btn-sm modal-close">✕</button>
         </div>
         <form id="form-create-reseller">
           <div class="modal-body">
             <div class="form-group">
-              <label class="form-label">Bayi Firma / Kişi Adı *</label>
+              <label class="form-label">Müşavir Firma / Kişi Adı *</label>
               <input type="text" name="name" class="form-input" placeholder="Örn: Ege Bölge Dağıtım Ltd." required>
             </div>
             <div class="form-group">
               <label class="form-label">Giriş E-Postası *</label>
-              <input type="email" name="email" class="form-input" placeholder="bayi@firma.com" required>
+              <input type="email" name="email" class="form-input" placeholder="musavir@firma.com" required>
             </div>
             <div class="form-group">
               <label class="form-label">Giriş Parolası *</label>
@@ -326,7 +326,7 @@ const AdminView = {
           </div>
           <div class="modal-footer">
             <button type="button" class="btn btn-outline modal-close">İptal</button>
-            <button type="submit" class="btn btn-primary">Bayi Oluştur</button>
+            <button type="submit" class="btn btn-primary">Müşavir Oluştur</button>
           </div>
         </form>
       </div>
@@ -346,7 +346,7 @@ const AdminView = {
           password: fd.get('password'),
           phone: fd.get('phone')
         });
-        Toast.success('Bayi başarıyla oluşturuldu.');
+        Toast.success('Müşavir başarıyla oluşturuldu.');
         backdrop.remove();
         App.render();
       } catch (err) {
