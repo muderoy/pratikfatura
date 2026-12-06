@@ -18,7 +18,7 @@ CREATE TABLE `tenants` (
   `district` VARCHAR(50) DEFAULT NULL,
   `phone` VARCHAR(20) DEFAULT NULL,
   `email` VARCHAR(100) DEFAULT NULL,
-  `iban` VARCHAR(34) DEFAULT NULL,
+  `iban` TEXT DEFAULT NULL,
   `invoice_prefix` VARCHAR(5) DEFAULT 'PRF',
   `current_year` INT DEFAULT 2026,
   `last_invoice_seq` INT DEFAULT 0,
